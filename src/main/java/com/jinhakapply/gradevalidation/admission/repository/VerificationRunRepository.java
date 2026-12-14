@@ -17,6 +17,9 @@ public interface VerificationRunRepository extends JpaRepository<VerificationRun
     @EntityGraph(attributePaths = {"student", "rule", "rule.university", "application", "application.recruitmentUnit"})
     Optional<VerificationRun> findOneById(Long id);
 
+    @Query(value = "SELECT result_json FROM verification_run_full WHERE id=:id AND student_id=:studentId", nativeQuery = true)
+    Optional<String> findPostgresDetail(@Param("id") Long id, @Param("studentId") Long studentId);
+
     boolean existsBySourceImport_Id(Long sourceImportId);
 
     @Query("SELECT DISTINCT run.sourceImport.id FROM VerificationRun run WHERE run.sourceImport.id IN :sourceImportIds")

@@ -18,6 +18,13 @@ import org.springframework.stereotype.Repository;
 public class SavedVerificationQueryRepository {
     private final JdbcTemplate jdbcTemplate;
 
+    @org.springframework.beans.factory.annotation.Value("${spring.datasource.driver-class-name:}")
+    private String driver;
+
+    private String detailTable() {
+        return "org.postgresql.Driver".equals(driver) ? "verification_run_full" : "verification_run";
+    }
+
     public java.util.Map<String, String[]> findMjcFailureReasons(Long importId) {
         java.util.Map<String, String[]> result = new java.util.HashMap<>();
         jdbcTemplate.query("""
@@ -144,7 +151,7 @@ public class SavedVerificationQueryRepository {
                    unit.code AS recruitment_unit_code,
                    COALESCE(unit.name, rule.recruitment_unit) AS recruitment_unit_name,
                    verification.result_json
-            FROM verification_run verification
+            FROM %s verification
             JOIN student ON student.id = verification.student_id
             JOIN evaluation_rule rule ON rule.id = verification.rule_id
             LEFT JOIN student_application application ON application.id = verification.application_id
@@ -154,7 +161,7 @@ public class SavedVerificationQueryRepository {
               AND verification.id > ?
             ORDER BY verification.id
             LIMIT ?
-            """, (resultSet, ignored) -> new ExportProjection(
+            """.formatted(detailTable()), (resultSet, ignored) -> new ExportProjection(
                 resultSet.getLong("verification_run_id"),
                 resultSet.getLong("rule_id"),
                 resultSet.getObject("application_id", Long.class),
@@ -189,7 +196,7 @@ public class SavedVerificationQueryRepository {
                             THEN verification.result_json
                             ELSE NULL
                        END AS result_json
-                FROM verification_run verification
+                FROM %s verification
                 JOIN student ON student.id = verification.student_id
                 JOIN evaluation_rule rule ON rule.id = verification.rule_id
                 LEFT JOIN student_application application ON application.id = verification.application_id
@@ -198,7 +205,7 @@ public class SavedVerificationQueryRepository {
                 WHERE verification.source_import_id = ?
                 ORDER BY student.applicant_number, rule.admission_type, rule.recruitment_unit,
                          verification.id
-                """).formatted(subjectDomains), ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
+                """).formatted(subjectDomains, postgres ? "verification_run_full" : "verification_run"), ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
             statement.setFetchSize(postgres ? 1000 : Integer.MIN_VALUE);
             statement.setLong(1, sourceImportId);
             return statement;
@@ -281,11 +288,11 @@ public class SavedVerificationQueryRepository {
                    student.name AS student_name,
                    verification.created_at AS saved_at,
                    verification.result_json
-            FROM verification_run verification
+            FROM %s verification
             JOIN student ON student.id = verification.student_id
             WHERE verification.id = ?
               AND verification.source_import_id IS NOT NULL
-            """, (resultSet, ignored) -> new DetailProjection(
+            """.formatted(detailTable()), (resultSet, ignored) -> new DetailProjection(
                 resultSet.getLong("verification_run_id"),
                 resultSet.getLong("source_import_id"),
                 resultSet.getLong("student_id"),

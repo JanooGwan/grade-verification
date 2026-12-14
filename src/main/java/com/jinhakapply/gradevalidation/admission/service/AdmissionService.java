@@ -68,6 +68,9 @@ public class AdmissionService {
     private final EvaluationRuleRepository ruleRepository;
     private final EvaluationService evaluationService;
     private final VerificationRunRepository verificationRunRepository;
+
+    @org.springframework.beans.factory.annotation.Value("${spring.datasource.driver-class-name:}")
+    private String driver;
     private final ObjectMapper objectMapper;
     private final EvaluationRuleMatcher evaluationRuleMatcher;
     private final VerificationResultExcelWriter verificationResultExcelWriter;
@@ -229,7 +232,7 @@ public class AdmissionService {
 
     public VerificationHistoryDetailResponse findVerificationHistoryDetail(Long studentId, Long runId) {
         VerificationRun run = ownedVerificationRun(studentId, runId);
-        GradeVerificationResponse result = objectMapper.readValue(run.getResultJson(), GradeVerificationResponse.class);
+        GradeVerificationResponse result = objectMapper.readValue(verificationJson(run), GradeVerificationResponse.class);
         return new VerificationHistoryDetailResponse(
             run.getId(), studentId, run.getApplication() == null ? null : run.getApplication().getId(),
             run.getCreatedAt(), result
@@ -238,7 +241,7 @@ public class AdmissionService {
 
     public byte[] exportVerificationResult(Long studentId, Long runId) {
         VerificationRun run = ownedVerificationRun(studentId, runId);
-        GradeVerificationResponse result = objectMapper.readValue(run.getResultJson(), GradeVerificationResponse.class);
+        GradeVerificationResponse result = objectMapper.readValue(verificationJson(run), GradeVerificationResponse.class);
         return verificationResultExcelWriter.write(
             run.getStudent().getApplicantNumber(), run.getStudent().getName(), run.getCreatedAt(), result
         );
@@ -298,6 +301,14 @@ public class AdmissionService {
             throw CustomException.of(STUDENT_APPLICATION_NOT_FOUND);
         }
         return application;
+    }
+
+    private String verificationJson(VerificationRun run) {
+        if ("org.postgresql.Driver".equals(driver) && run.getSourceImport() != null) {
+            return verificationRunRepository.findPostgresDetail(run.getId(), run.getStudent().getId())
+                .orElseThrow(() -> CustomException.of(com.jinhakapply.gradevalidation.global.code.ApiResponseCode.VERIFICATION_RUN_NOT_FOUND));
+        }
+        return run.getResultJson();
     }
 
     private VerificationRun ownedVerificationRun(Long studentId, Long runId) {
