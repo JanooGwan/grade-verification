@@ -25,7 +25,7 @@
 | 구교육과정 | `student_legacy_grade_summary` | 학기·학년별 석차 요약 |
 | 검정고시 | `student_ged_subject_score` | 검정고시 과목별 원점수 |
 | 가져오기 | `student_transcript_import` | 학생부 파일 가져오기 작업 이력 |
-| 가져오기 | `student_transcript_import_course` | 가져오기 작업별 과목 성적 불변 스냅샷 |
+| 가져오기 | `student_transcript_import_course` | 가져오기 작업별 과목 성적 불변 스냅샷. 2026-12-17 이후 Node 백엔드는 삼육대만 저장한다. |
 | 평가 규칙 | `evaluation_rule` | 대학별 성적 반영 규칙과 버전·생명주기 |
 | 평가 규칙 | `evaluation_rule_grade_score` | 석차등급별 환산점수 |
 | 평가 규칙 | `evaluation_rule_achievement_grade` | 성취도별 환산등급 |
